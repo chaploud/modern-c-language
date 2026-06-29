@@ -1,0 +1,32 @@
+# Build output
+/build/
+/out/
+**/CMakeUserPresets.json
+
+# vcpkg
+/vcpkg_installed/
+/.vcpkg/
+
+# Compiler / tooling artifacts
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+compile_commands.json
+.cache/
+
+# Sanitizer / coverage
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+coverage/
+
+# Editor / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.swp
