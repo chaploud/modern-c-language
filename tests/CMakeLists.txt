@@ -20,3 +20,14 @@ quake_add_test(test_event)
 quake_add_test(test_protocol)
 quake_add_test(test_correlator)
 quake_add_test(test_sensor_sim)
+
+# エンドツーエンドのスモークテスト（サーバー + エッジ 3 台 → 広域アラート）。
+# 実バイナリを起動するためクロスコンパイル時は除外する。
+if(NOT CMAKE_CROSSCOMPILING)
+  add_test(
+    NAME e2e_pipeline
+    COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/e2e/run_pipeline.sh"
+            "$<TARGET_FILE:quake-server>" "$<TARGET_FILE:quake-edge>"
+  )
+  set_tests_properties(e2e_pipeline PROPERTIES TIMEOUT 90 LABELS e2e)
+endif()
