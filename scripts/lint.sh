@@ -21,9 +21,10 @@ if [ -z "${CLANG_FORMAT:-}" ] || [ ! -x "$CLANG_FORMAT" ]; then
   fi
 fi
 
-# macOS では Homebrew clang-tidy が SDK を見つけられないため sysroot を渡す。
+# macOS の Homebrew clang-tidy は SDK を見つけられないため sysroot を渡す。
+# Nix シェル内では clang ラッパーが正しい sysroot を持つので不要（むしろ渡すと衝突）。
 TIDY_EXTRA=()
-if [ "$(uname)" = "Darwin" ]; then
+if [ "$(uname)" = "Darwin" ] && [ -z "${IN_NIX_SHELL:-}" ]; then
   TIDY_EXTRA=(--extra-arg=-isysroot "--extra-arg=$(xcrun --show-sdk-path)")
 fi
 

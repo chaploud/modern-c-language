@@ -11,23 +11,28 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
-      "name": "dev",
-      "displayName": "Clang Debug（既定）",
+      "name": "vcpkg",
+      "hidden": true,
       "inherits": "base",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+    },
+    {
+      "name": "dev",
+      "displayName": "vcpkg + Clang Debug（既定）",
+      "inherits": "vcpkg",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
     },
     {
       "name": "gcc",
-      "displayName": "Homebrew GCC 15 Debug",
-      "inherits": "base",
+      "displayName": "vcpkg + Homebrew GCC 15 Debug",
+      "inherits": "vcpkg",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_C_COMPILER": "gcc-15"
@@ -35,8 +40,8 @@
     },
     {
       "name": "asan",
-      "displayName": "Clang Debug + ASan/UBSan",
-      "inherits": "base",
+      "displayName": "vcpkg + Clang Debug + ASan/UBSan",
+      "inherits": "vcpkg",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "QUAKE_ENABLE_SANITIZERS": "ON"
@@ -44,11 +49,28 @@
     },
     {
       "name": "release",
-      "displayName": "Release（最適化 + Werror）",
-      "inherits": "base",
+      "displayName": "vcpkg + Release（最適化 + Werror）",
+      "inherits": "vcpkg",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "QUAKE_WERROR": "ON"
+      }
+    },
+    {
+      "name": "nix",
+      "displayName": "Nix devShell（依存は Nix が提供、vcpkg 不要）",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "nix-asan",
+      "displayName": "Nix devShell + ASan/UBSan",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "QUAKE_ENABLE_SANITIZERS": "ON"
       }
     }
   ],
@@ -56,7 +78,9 @@
     { "name": "dev", "configurePreset": "dev" },
     { "name": "gcc", "configurePreset": "gcc" },
     { "name": "asan", "configurePreset": "asan" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "nix", "configurePreset": "nix" },
+    { "name": "nix-asan", "configurePreset": "nix-asan" }
   ],
   "testPresets": [
     {
@@ -73,6 +97,17 @@
     {
       "name": "asan",
       "configurePreset": "asan",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "nix",
+      "configurePreset": "nix",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    },
+    {
+      "name": "nix-asan",
+      "configurePreset": "nix-asan",
       "output": { "outputOnFailure": true }
     }
   ]
