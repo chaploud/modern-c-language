@@ -72,6 +72,27 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "QUAKE_ENABLE_SANITIZERS": "ON"
       }
+    },
+    {
+      "name": "analyzer",
+      "displayName": "vcpkg + GCC 15 -fanalyzer（警告=エラー）",
+      "inherits": "vcpkg",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "gcc-15",
+        "QUAKE_ANALYZER": "ON",
+        "QUAKE_WERROR": "ON"
+      }
+    },
+    {
+      "name": "nix-analyzer",
+      "displayName": "Nix(.#gcc) + -fanalyzer（警告=エラー）",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "QUAKE_ANALYZER": "ON",
+        "QUAKE_WERROR": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -80,7 +101,9 @@
     { "name": "asan", "configurePreset": "asan" },
     { "name": "release", "configurePreset": "release" },
     { "name": "nix", "configurePreset": "nix" },
-    { "name": "nix-asan", "configurePreset": "nix-asan" }
+    { "name": "nix-asan", "configurePreset": "nix-asan" },
+    { "name": "analyzer", "configurePreset": "analyzer" },
+    { "name": "nix-analyzer", "configurePreset": "nix-analyzer" }
   ],
   "testPresets": [
     {

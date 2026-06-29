@@ -3,7 +3,7 @@
 **ISO C23** で書いた、小さいながら一通りそろった **地震早期検知パイプライン** です。
 2026 年時点で「モダンな C のコードベースとエコシステム」がどういうものかを実証するために作りました。
 厳格な C23、CMake + Ninja、vcpkg によるパッケージ管理、clang-format / clang-tidy /
-cppcheck、サニタイザ、cmocka による単体テスト、GCC 15 と Clang の両方を回す GitHub Actions の
+GCC -fanalyzer、サニタイザ、cmocka による単体テスト、GCC 15 と Clang の両方を回す GitHub Actions の
 CI マトリクス——といった要素を含みます。
 
 > 地震処理のアルゴリズムは意図的に簡略化しています。このリポジトリの主眼は C コードそのものではなく、
@@ -48,7 +48,7 @@ CI マトリクス——といった要素を含みます。
 │   ├── edge/                 quake-edge 実行ファイル（POSIX ソケット）
 │   └── server/               quake-server 実行ファイル（POSIX ソケット, poll()）
 ├── tests/                    cmocka 単体テスト + e2e/（CTest に登録）
-├── scripts/lint.sh           format/tidy/cppcheck 一括実行
+├── scripts/lint.sh           format/clang-tidy/-fanalyzer 一括実行
 ├── docs/                     ツールチェーン / 規約 / アーキテクチャ / モジュール / セルフレビュー
 └── .github/workflows/ci.yml  CI（Nix ベース）
 ```
@@ -73,7 +73,7 @@ ctest --preset nix                # 単体テスト + e2e スモークテスト
 
 ### 方法 B: vcpkg + 各自のツール
 
-Nix を使わない場合。macOS なら Homebrew（`cmake ninja llvm cppcheck vcpkg pkg-config`）。
+Nix を使わない場合。macOS なら Homebrew（`cmake ninja llvm gcc vcpkg pkg-config`）。
 依存は vcpkg マニフェストモードで解決します。
 
 ```sh
@@ -95,7 +95,7 @@ Linux を含む詳細は [docs/toolchain.md](docs/toolchain.md) を参照。
 | パッケージ管理     | vcpkg マニフェスト / Nix（2 経路）        | `vcpkg.json`, `flake.nix` |
 | 「モジュール」     | ヘッダ/翻訳単位の分割 + 不透明型          | [docs/modules.md](docs/modules.md) |
 | コードスタイル     | clang-format（LLVM ベース）              | `.clang-format` |
-| 静的解析           | clang-tidy + cppcheck                    | `.clang-tidy` |
+| 静的解析           | clang-tidy（clang analyzer）+ GCC -fanalyzer | `.clang-tidy`, `analyzer` preset |
 | テスト             | cmocka 単体 + e2e スモーク（CTest）       | `tests/` |
 | 実行時チェック     | ASan / UBSan プリセット                   | `cmake/Sanitizers.cmake` |
 | CI                 | GitHub Actions（GCC + Clang マトリクス）  | `.github/workflows/ci.yml` |

@@ -13,7 +13,7 @@ set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-# clangd / clang-tidy / cppcheck 用に常に出力する。
+# clangd / clang-tidy 用に常に出力する。
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # 単体ビルド時の既定ビルドタイプ。

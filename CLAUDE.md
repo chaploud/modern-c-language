@@ -20,7 +20,8 @@
 - ビルド: CMake 4 + Ninja + `CMakePresets.json`
 - パッケージ管理: vcpkg マニフェストモード（`vcpkg.json`、`VCPKG_ROOT=$HOME/vcpkg`）
 - 依存: cJSON（ワイヤプロトコル）, cmocka（テスト）
-- 整形/静的解析: clang-format / clang-tidy / cppcheck
+- 整形/静的解析: clang-format / clang-tidy（clang static analyzer）/ GCC -fanalyzer
+  - cppcheck は C23 #embed 未対応のため廃止。コンパイラ基盤の 2 エンジンに統一（詳細 docs/self-review.md §2.3）
 - テスト: cmocka + CTest、ASan/UBSan プリセット
 - CI: GitHub Actions（GCC + Clang マトリクス）
 

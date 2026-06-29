@@ -1,5 +1,0 @@
-// cppcheck 2.21 はまだ C23 の #embed を解釈できず version.c で構文エラーになるため抑制する。
-// （#embed は version.c でバージョン文字列を埋め込むためだけに使用）
-syntaxError:src/libquake/version.c
-// システムヘッダの未解決インクルードは対象外。
-missingIncludeSystem

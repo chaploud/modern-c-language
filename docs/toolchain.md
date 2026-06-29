@@ -39,7 +39,7 @@
 - **`CMakePresets.json`** で構成・ビルド・テストの組み合わせを宣言。
   `cmake --preset dev` のように、長い `-D` 列を覚えなくてよくなります。CI とローカルで同じ設定を共有できます。
 - **`compile_commands.json`** を常に出力（`CMAKE_EXPORT_COMPILE_COMMANDS`）。
-  clangd / clang-tidy / cppcheck がこれを読みます。
+  clangd / clang-tidy がこれを読みます。
 
 ## 再現可能な開発環境: Nix（推奨）
 
@@ -48,8 +48,9 @@
 
 - `nix develop`（既定）: **Clang 20** の開発シェル。
 - `nix develop .#gcc`: **GCC 15** の開発シェル。
-- 含まれるもの: cmake / ninja / pkg-config / git / cppcheck /
+- 含まれるもの: cmake / ninja / pkg-config / git /
   clang-format・clang-tidy（`llvmPackages_20.clang-tools`）/ 依存ライブラリ cJSON・cmocka。
+  GCC -fanalyzer は `.#gcc` シェルの GCC 15 で実行する。
 
 Nix パスでは **vcpkg を使いません**。依存は Nix が提供し、CMake の
 `find_package(cJSON / cmocka CONFIG)` が `CMAKE_PREFIX_PATH` 経由で解決します。
@@ -87,13 +88,13 @@ C には言語標準のパッケージマネージャがありません。2026 �
 ### セットアップ
 
 ```sh
-# macOS（Homebrew）
-brew install cmake ninja llvm cppcheck vcpkg pkg-config
+# macOS（Homebrew）。gcc は -fanalyzer（gcc-15）用。
+brew install cmake ninja llvm gcc vcpkg pkg-config
 git clone https://github.com/microsoft/vcpkg "$HOME/vcpkg"
 export VCPKG_ROOT="$HOME/vcpkg"
 
 # Linux（例: Ubuntu）
-sudo apt-get install -y cmake ninja-build cppcheck clang-format clang-tidy
+sudo apt-get install -y cmake ninja-build gcc-15 clang-format clang-tidy
 git clone https://github.com/microsoft/vcpkg "$HOME/vcpkg"
 "$HOME/vcpkg/bootstrap-vcpkg.sh"
 export VCPKG_ROOT="$HOME/vcpkg"
@@ -104,9 +105,15 @@ export VCPKG_ROOT="$HOME/vcpkg"
 ## コード整形・静的解析
 
 - **clang-format**（`.clang-format`）: 整形。LLVM ベースに 100 桁幅などを調整。
-- **clang-tidy**（`.clang-tidy`）: 意味解析を伴うリンタ。bugprone/ 可読性/ パフォーマンス系を有効化。
-- **cppcheck**: 別エンジンの静的解析。clang-tidy と相補的。
-- いずれも `compile_commands.json` を入力に使います。
+- **clang-tidy**（`.clang-tidy`）: 意味解析を伴うリンタ。bugprone/ 可読性/ パフォーマンス系に加え、
+  **clang static analyzer**（`clang-analyzer-*`）も実行。`compile_commands.json` を入力に使う。
+- **GCC `-fanalyzer`**: GCC 内蔵の静的解析器。`analyzer` / `nix-analyzer` プリセットで有効化し、
+  `-Werror` で検出をビルド失敗にする。
+
+> 静的解析は **コンパイラ基盤の 2 エンジン**（clang static analyzer と GCC -fanalyzer）で行う。
+> どちらも実際のコンパイラなので **C23 `#embed` をネイティブに解釈** でき、抑制などの回避策が要らない。
+> 以前使っていた cppcheck は独自パーサが `#embed` 未対応で構文エラーになり抑制が必要だったため置き換えた
+> （[self-review.md](self-review.md) §2.3）。
 
 ## テストと実行時チェック
 
@@ -123,6 +130,7 @@ apt PPA を使わず、`nix develop` 内で再現可能に実行します。サ�
 1. **build & test マトリクス**: `nix develop`（Clang 20）/ `nix develop .#gcc`（GCC 15）で
    構成・ビルド・CTest（単体 + e2e）。
 2. **sanitizers**: `nix-asan` プリセットで ASan/UBSan を通して CTest。
-3. **lint**: `scripts/lint.sh`（clang-format / clang-tidy / cppcheck）。
-4. **werror**: Release + `-Werror` ビルド。
-5. **vcpkg パス**: vcpkg マニフェストでの構成・ビルド・テスト（代替経路の回帰確認）。
+3. **lint**: `scripts/lint.sh`（clang-format / clang-tidy）。
+4. **analyzer**: `.#gcc` シェルで `nix-analyzer` プリセット（GCC -fanalyzer、警告=エラー）。
+5. **werror**: Release + `-Werror` ビルド。
+6. **vcpkg パス**: vcpkg マニフェストでの構成・ビルド・テスト（代替経路の回帰確認）。

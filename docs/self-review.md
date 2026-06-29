@@ -40,13 +40,20 @@
   - サードパーティ Action をすべて **コミット SHA で固定**（`pinact`）。
   - vcpkg パスも CI で別ジョブとして回し、代替経路の回帰も担保。
 
-### 2.3 cppcheck が C23 `#embed` を解釈できない → ⚠ 限定的に抑制（上流の未対応）
+### 2.3 cppcheck が C23 `#embed` を解釈できない → ✅ コンパイラ基盤の解析器へ置き換え
 
-- **調査**: cppcheck 2.21 は `#embed` 未対応で `version.c` を構文エラーにする
-  （nixpkgs の 2.21.1 でも同様）。回避策は無く、上流の対応待ち。
-- **対応**: `.cppcheck-suppressions` で **`version.c` の `syntaxError` だけ** をファイル単位で抑制し、
-  理由をコメントで明記。コード側を歪めて回避することはしない（`#embed` は規格機能であり正しい）。
-  これは「ツール側の未対応を明示的に記録した抑制」であり、挙動を隠す類のワークアラウンドではない。
+- **調査**: cppcheck 2.21 は独自パーサが `#embed` 未対応で `version.c` を構文エラーにする
+  （nixpkgs 2.21.1 でも同様）。広く調べると、`#embed` を扱える静的解析は **実際のコンパイラを
+  フロントエンドに持つもの**——clang static analyzer / GCC `-fanalyzer`——に限られる。
+  cppcheck にも `--clang`（clang のパーサを使う）実験オプションはあるが、より堅実な道を選んだ。
+- **対応**: **cppcheck を廃止し、GCC `-fanalyzer` に置き換えた**（`.cppcheck-suppressions` も削除）。
+  - `-fanalyzer` は GCC 内蔵の有名な静的解析器で、コンパイラそのものなので `#embed` を
+    ネイティブに解釈する → **抑制などの回避策が一切不要**。
+  - 既存の clang-tidy（`clang-analyzer-*` = clang static analyzer）と合わせ、
+    **独立した 2 つのコンパイラ基盤エンジン**で解析する構成になり、cppcheck が担っていた
+    「相補的な別エンジン」の役割もむしろ強化された。
+  - `analyzer` / `nix-analyzer` プリセット（GCC + `-fanalyzer` + `-Werror`）で実機検証し、
+    `#embed` を含む全ソースで **検出 0** を確認。
 
 ### 2.4 テストフレームワークが vcpkg に Unity が無い → ✅ 妥当な代替（ワークアラウンドではない）
 
@@ -75,7 +82,7 @@
 |------|------|
 | Clang 20 / GCC 15 ビルド | 警告 0（Nix・vcpkg 両経路） |
 | clang-tidy | 自前コードの指摘 0（Nix では sysroot ハック不要） |
-| cppcheck | 指摘 0（`#embed` のみ上流未対応で抑制） |
+| GCC -fanalyzer | 検出 0（`#embed` をネイティブ解釈、抑制不要） |
 | 単体 + e2e テスト | 7/7 PASS |
 | ASan/UBSan（単体 + e2e） | 違反 0 |
 | `-Werror` Release | 通過 |

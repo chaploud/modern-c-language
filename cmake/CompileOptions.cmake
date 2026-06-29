@@ -23,3 +23,15 @@ option(QUAKE_WERROR "警告をエラーとして扱う" OFF)
 target_compile_options(quake_warnings INTERFACE
   "$<$<AND:$<BOOL:${QUAKE_WERROR}>,${_quake_gnuish}>:-Werror>"
 )
+
+# GCC 内蔵の静的解析器 -fanalyzer（C23 #embed をネイティブに解釈する）。
+# QUAKE_ANALYZER=ON かつ GCC のときだけ有効化する（analyzer プリセットで使用）。
+option(QUAKE_ANALYZER "GCC -fanalyzer による静的解析を有効化する（GCC のみ）" OFF)
+if(QUAKE_ANALYZER)
+  if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(quake_warnings INTERFACE -fanalyzer)
+    message(STATUS "静的解析有効: GCC -fanalyzer")
+  else()
+    message(WARNING "-fanalyzer は GCC 専用です。現在のコンパイラでは無効: ${CMAKE_C_COMPILER_ID}")
+  endif()
+endif()

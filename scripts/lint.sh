@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 整形チェック・clang-tidy・cppcheck をまとめて実行する。
+# 整形チェック・clang-tidy・GCC -fanalyzer をまとめて実行する。
 # 事前に `cmake --preset dev` で build/dev/compile_commands.json を生成しておくこと。
 #
 # 使い方:
@@ -39,12 +39,20 @@ for f in "${SRC_FILES[@]}"; do
   "$CLANG_TIDY" -p "$BUILD_DIR" "${TIDY_EXTRA[@]}" "$f"
 done
 
-echo "==> cppcheck"
-cppcheck --enable=warning,style,performance,portability \
-  --std=c23 --language=c --inline-suppr \
-  --suppressions-list=.cppcheck-suppressions \
-  --error-exitcode=1 \
-  -I src/libquake/include \
-  src/libquake src/edge src/server
+# 深い静的解析（GCC -fanalyzer）はコンパイラ基盤で C23 #embed をそのまま解釈できる。
+# GCC がある場合だけ analyzer プリセットでビルドして検査する（無ければ案内のみ）。
+echo "==> GCC -fanalyzer"
+if command -v gcc-15 >/dev/null 2>&1 || { command -v cc >/dev/null 2>&1 && cc --version 2>/dev/null | grep -qi "gcc\|Free Software Foundation"; }; then
+  # Nix シェルなら依存は Nix が提供（nix-analyzer）、それ以外は vcpkg（analyzer）。
+  if [ -n "${IN_NIX_SHELL:-}" ]; then
+    ANALYZER_PRESET="${ANALYZER_PRESET:-nix-analyzer}"
+  else
+    ANALYZER_PRESET="${ANALYZER_PRESET:-analyzer}"
+  fi
+  cmake --preset "$ANALYZER_PRESET" >/dev/null
+  cmake --build --preset "$ANALYZER_PRESET"
+else
+  echo "  （GCC が見つからないためスキップ。'nix develop .#gcc' か gcc-15 で実行可能）"
+fi
 
 echo "==> すべて通過"

@@ -15,12 +15,13 @@
 
         # ビルド・解析ツール。clang-tools は clang-format / clang-tidy を提供する。
         # （nixpkgs では clang 本体は stdenv が、ツール群は clang-tools が提供する）
+        # 深い静的解析は GCC -fanalyzer（.#gcc シェル）と clang static analyzer
+        # （clang-tidy 経由）で行う。どちらもコンパイラ基盤で C23 #embed を解釈できる。
         tools = with pkgs; [
           cmake
           ninja
           pkg-config
           git
-          cppcheck
           llvmPackages_20.clang-tools
         ];
 
