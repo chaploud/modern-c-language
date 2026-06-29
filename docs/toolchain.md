@@ -41,6 +41,30 @@
 - **`compile_commands.json`** を常に出力（`CMAKE_EXPORT_COMPILE_COMMANDS`）。
   clangd / clang-tidy / cppcheck がこれを読みます。
 
+## 再現可能な開発環境: Nix（推奨）
+
+`flake.nix` が、コンパイラ・ビルドツール・解析ツール・依存ライブラリまでを
+`flake.lock` で固定して提供します。Nix さえあれば誰の環境でも、CI でも、まったく同じツール群になります。
+
+- `nix develop`（既定）: **Clang 20** の開発シェル。
+- `nix develop .#gcc`: **GCC 15** の開発シェル。
+- 含まれるもの: cmake / ninja / pkg-config / git / cppcheck /
+  clang-format・clang-tidy（`llvmPackages_20.clang-tools`）/ 依存ライブラリ cJSON・cmocka。
+
+Nix パスでは **vcpkg を使いません**。依存は Nix が提供し、CMake の
+`find_package(cJSON / cmocka CONFIG)` が `CMAKE_PREFIX_PATH` 経由で解決します。
+専用プリセット `nix` / `nix-asan` を使います（vcpkg ツールチェーンを参照しない）。
+
+```sh
+nix develop
+cmake --preset nix && cmake --build --preset nix && ctest --preset nix
+```
+
+> なぜ Nix を併設するか: 後述のとおり Homebrew + 手動 vcpkg クローンの構成には
+> 「macOS で clang-tidy が SDK を見つけられず sysroot を手で渡す」等のワークアラウンドが要る。
+> Nix のラップされた clang はこれらを構成済みで持つため、ワークアラウンドが不要になる
+> （[self-review.md](self-review.md) 参照）。vcpkg パスも引き続き有効で、CI で両方を検証している。
+
 ## パッケージ管理: vcpkg（マニフェストモード）
 
 C には言語標準のパッケージマネージャがありません。2026 年時点の有力な選択肢は **vcpkg** と **Conan 2** です。
@@ -92,10 +116,13 @@ export VCPKG_ROOT="$HOME/vcpkg"
 
 ## CI
 
-`.github/workflows/ci.yml` で以下を回します。
+`.github/workflows/ci.yml` は **Nix ベース** で、`curl | bash` 形式のインストーラや
+apt PPA を使わず、`nix develop` 内で再現可能に実行します。サードパーティ Action は
+コミット SHA で固定し、`permissions: contents: read` の最小権限で動かします。
 
-1. **ビルドマトリクス**: GCC 15 + Clang。
-2. **テスト**: CTest（cmocka）。
-3. **整形チェック**: `clang-format --dry-run -Werror`。
-4. **静的解析**: clang-tidy + cppcheck。
-5. **サニタイザビルド**: ASan/UBSan でテスト実行。
+1. **build & test マトリクス**: `nix develop`（Clang 20）/ `nix develop .#gcc`（GCC 15）で
+   構成・ビルド・CTest（単体 + e2e）。
+2. **sanitizers**: `nix-asan` プリセットで ASan/UBSan を通して CTest。
+3. **lint**: `scripts/lint.sh`（clang-format / clang-tidy / cppcheck）。
+4. **werror**: Release + `-Werror` ビルド。
+5. **vcpkg パス**: vcpkg マニフェストでの構成・ビルド・テスト（代替経路の回帰確認）。

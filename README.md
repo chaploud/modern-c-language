@@ -38,6 +38,7 @@ CI マトリクス——といった要素を含みます。
 .
 ├── CMakeLists.txt            最上位のビルド定義
 ├── CMakePresets.json         configure/build/test プリセット（ここが入口）
+├── flake.nix / flake.lock    Nix 開発環境（ツール・依存を固定）
 ├── vcpkg.json                依存パッケージの宣言（マニフェストモード）
 ├── cmake/                    共通の CMake ヘルパ（警告・サニタイザ）
 ├── src/
@@ -46,46 +47,56 @@ CI マトリクス——といった要素を含みます。
 │   │   └── *.c               実装 + 内部ヘッダ
 │   ├── edge/                 quake-edge 実行ファイル（POSIX ソケット）
 │   └── server/               quake-server 実行ファイル（POSIX ソケット, poll()）
-├── tests/                    cmocka 単体テスト（CTest に登録）
-├── docs/                     ツールチェーン / 規約 / アーキテクチャ / モジュール
-└── .github/workflows/ci.yml  CI マトリクス
+├── tests/                    cmocka 単体テスト + e2e/（CTest に登録）
+├── scripts/lint.sh           format/tidy/cppcheck 一括実行
+├── docs/                     ツールチェーン / 規約 / アーキテクチャ / モジュール / セルフレビュー
+└── .github/workflows/ci.yml  CI（Nix ベース）
 ```
 
 ## クイックスタート
 
-前提ツールは macOS なら Homebrew で導入済みです
-（`cmake ninja llvm cppcheck vcpkg pkg-config`）。vcpkg のクローンは `$HOME/vcpkg` にあります。
-Linux を含む詳細なセットアップは [docs/toolchain.md](docs/toolchain.md) を参照してください。
+### 方法 A: Nix（推奨・完全再現可能）
+
+Nix さえあれば、コンパイラ・ツール・依存ライブラリまで `flake.nix` が固定して提供します
+（ホスト環境を一切汚さず、CI と同一のツール群になります）。
+
+```sh
+nix develop                       # Clang 20 の開発シェルに入る（GCC は `nix develop .#gcc`）
+cmake --preset nix                # 依存は Nix が提供（vcpkg 不要）
+cmake --build --preset nix
+ctest --preset nix                # 単体テスト + e2e スモークテスト
+
+# パイプラインを試す
+./build/nix/src/server/quake-server --port 9000 &
+./build/nix/src/edge/quake-edge --host 127.0.0.1 --port 9000 --sensor-id SITE-01 --inject
+```
+
+### 方法 B: vcpkg + 各自のツール
+
+Nix を使わない場合。macOS なら Homebrew（`cmake ninja llvm cppcheck vcpkg pkg-config`）。
+依存は vcpkg マニフェストモードで解決します。
 
 ```sh
 export VCPKG_ROOT="$HOME/vcpkg"
-
-# 既定プリセット（Clang, Debug）で構成 + ビルド
-cmake --preset dev
-cmake --build --preset dev
-
-# 単体テストを実行
-ctest --preset dev
-
-# パイプラインを試す: サーバーを起動してからエッジノードを動かす
-./build/dev/src/server/quake-server --port 9000 &
-./build/dev/src/edge/quake-edge --host 127.0.0.1 --port 9000 --sensor-id SITE-01 --inject
+cmake --preset dev && cmake --build --preset dev && ctest --preset dev
 ```
 
-その他のプリセット: `gcc`（Homebrew GCC 15）, `asan`（Clang + Address/UB サニタイザ）,
-`release`。一覧は `cmake --list-presets` で確認できます。
+プリセット一覧は `cmake --list-presets`。vcpkg 系: `dev`（Clang）/ `gcc`（GCC 15）/
+`asan`（ASan+UBSan）/ `release`（-Werror）。Nix 系: `nix` / `nix-asan`。
+Linux を含む詳細は [docs/toolchain.md](docs/toolchain.md) を参照。
 
 ## このプロジェクトが実証していること
 
 | 関心事             | 採用                                      | 場所 |
 |--------------------|------------------------------------------|-------|
 | 言語規格           | ISO C23（`-std=c23`）+ POSIX 用 GNU C23  | [docs/toolchain.md](docs/toolchain.md) |
+| 再現可能な環境     | Nix flake devShell（Clang 20 / GCC 15）  | `flake.nix` |
 | ビルドシステム     | CMake 4 + Ninja + プリセット             | `CMakePresets.json` |
-| パッケージ管理     | vcpkg マニフェストモード                  | `vcpkg.json` |
+| パッケージ管理     | vcpkg マニフェスト / Nix（2 経路）        | `vcpkg.json`, `flake.nix` |
 | 「モジュール」     | ヘッダ/翻訳単位の分割 + 不透明型          | [docs/modules.md](docs/modules.md) |
 | コードスタイル     | clang-format（LLVM ベース）              | `.clang-format` |
 | 静的解析           | clang-tidy + cppcheck                    | `.clang-tidy` |
-| テスト             | cmocka + CTest                           | `tests/` |
+| テスト             | cmocka 単体 + e2e スモーク（CTest）       | `tests/` |
 | 実行時チェック     | ASan / UBSan プリセット                   | `cmake/Sanitizers.cmake` |
 | CI                 | GitHub Actions（GCC + Clang マトリクス）  | `.github/workflows/ci.yml` |
 | C23 機能           | `#embed`, `constexpr`, `nullptr`, …      | [docs/conventions.md](docs/conventions.md) |
@@ -96,6 +107,7 @@ ctest --preset dev
 * [docs/architecture.md](docs/architecture.md) — パイプラインの全体構成
 * [docs/modules.md](docs/modules.md) — このプロジェクトでの C「モジュール」の組み方
 * [docs/conventions.md](docs/conventions.md) — コーディング規約と C23 のイディオム
+* [docs/self-review.md](docs/self-review.md) — セルフレビュー（ワークアラウンドの是非と判断）
 
 ## ライセンス
 
