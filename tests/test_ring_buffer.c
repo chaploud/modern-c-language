@@ -43,9 +43,9 @@ static void test_overwrite_oldest(void **state) {
     qk_ring_buffer_push(rb, 1.0);
     qk_ring_buffer_push(rb, 2.0);
     qk_ring_buffer_push(rb, 3.0);
-    qk_ring_buffer_push(rb, 4.0);  // 最古の 1.0 を上書き
+    qk_ring_buffer_push(rb, 4.0); // 最古の 1.0 を上書き
     assert_int_equal(qk_ring_buffer_size(rb), 3);
-    assert_true(qk_ring_buffer_sum(rb) == 9.0);  // 2+3+4
+    assert_true(qk_ring_buffer_sum(rb) == 9.0); // 2+3+4
     qk_ring_buffer_destroy(rb);
 }
 

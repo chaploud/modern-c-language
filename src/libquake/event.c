@@ -33,14 +33,14 @@ double qk_estimate_magnitude(double pga) {
 
 const char *qk_severity_name(qk_severity severity) {
     switch (severity) {
-        case QK_SEVERITY_INFO:
-            return "INFO";
-        case QK_SEVERITY_MINOR:
-            return "MINOR";
-        case QK_SEVERITY_MODERATE:
-            return "MODERATE";
-        case QK_SEVERITY_SEVERE:
-            return "SEVERE";
+    case QK_SEVERITY_INFO:
+        return "INFO";
+    case QK_SEVERITY_MINOR:
+        return "MINOR";
+    case QK_SEVERITY_MODERATE:
+        return "MODERATE";
+    case QK_SEVERITY_SEVERE:
+        return "SEVERE";
     }
     return "UNKNOWN";
 }

@@ -17,18 +17,18 @@ extern "C" {
 typedef struct qk_detector qk_detector;
 
 typedef struct qk_detector_config {
-    size_t sta_window;       // 短期窓のサンプル数（> 0）
-    size_t lta_window;       // 長期窓のサンプル数（> sta_window）
-    double trigger_ratio;    // 発報する STA/LTA 比（例: 4.0）
-    double detrigger_ratio;  // 発報解除する STA/LTA 比（例: 1.5）
+    size_t sta_window;      // 短期窓のサンプル数（> 0）
+    size_t lta_window;      // 長期窓のサンプル数（> sta_window）
+    double trigger_ratio;   // 発報する STA/LTA 比（例: 4.0）
+    double detrigger_ratio; // 発報解除する STA/LTA 比（例: 1.5）
 } qk_detector_config;
 
 typedef struct qk_detector_result {
-    double sta;        // 短期平均（特性関数ベース）
-    double lta;        // 長期平均（特性関数ベース）
-    double ratio;      // STA/LTA。LTA が 0 のときは 0.0
-    bool triggered;    // 現在発報状態か
-    bool onset;        // このサンプルで「未発報→発報」へ遷移したか
+    double sta;     // 短期平均（特性関数ベース）
+    double lta;     // 長期平均（特性関数ベース）
+    double ratio;   // STA/LTA。LTA が 0 のときは 0.0
+    bool triggered; // 現在発報状態か
+    bool onset;     // このサンプルで「未発報→発報」へ遷移したか
 } qk_detector_result;
 
 // 検知器を生成する。設定が不正（窓が 0、sta>=lta、比が非正）なら nullptr。
@@ -47,4 +47,4 @@ void qk_detector_reset(qk_detector *detector);
 }
 #endif
 
-#endif  // QUAKE_DETECTOR_H
+#endif // QUAKE_DETECTOR_H

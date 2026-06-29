@@ -7,7 +7,7 @@
 static const char k_version[] = {
 #embed "quake_version.txt"
     ,
-    '\0'  // 文字列として扱うため NUL 終端を付ける
+    '\0' // 文字列として扱うため NUL 終端を付ける
 };
 
 const char *qk_version(void) {

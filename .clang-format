@@ -1,0 +1,18 @@
+# LLVM スタイルをベースに、本プロジェクトの規約へ調整。
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+PointerAlignment: Right
+AlignAfterOpenBracket: Align
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+BreakBeforeBraces: Attach
+SpaceBeforeParens: ControlStatements
+# cmocka はインクルード順序（stdarg/stddef/setjmp → cmocka.h）に依存するため、
+# 自動ソートで並べ替えると壊れる。ソートは無効化する。
+SortIncludes: Never
+IncludeBlocks: Preserve

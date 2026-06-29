@@ -11,7 +11,7 @@ int net_connect(const char *host, uint16_t port) {
     (void)snprintf(port_str, sizeof port_str, "%u", (unsigned)port);
 
     struct addrinfo hints = {
-        .ai_family = AF_UNSPEC,  // IPv4/IPv6 どちらでも
+        .ai_family = AF_UNSPEC, // IPv4/IPv6 どちらでも
         .ai_socktype = SOCK_STREAM,
     };
     struct addrinfo *result = nullptr;
@@ -28,7 +28,7 @@ int net_connect(const char *host, uint16_t port) {
             continue;
         }
         if (connect(fd, ai->ai_addr, ai->ai_addrlen) == 0) {
-            break;  // 接続成功
+            break; // 接続成功
         }
         (void)close(fd);
         fd = -1;

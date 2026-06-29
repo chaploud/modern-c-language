@@ -17,8 +17,8 @@ extern "C" {
 typedef struct qk_correlator qk_correlator;
 
 typedef struct qk_correlator_config {
-    size_t min_sensors;  // アラートに必要な相異なる観測点数（> 0、例: 3）
-    uint64_t window_ms;  // 相関を取る時間窓（ミリ秒、例: 5000）
+    size_t min_sensors; // アラートに必要な相異なる観測点数（> 0、例: 3）
+    uint64_t window_ms; // 相関を取る時間窓（ミリ秒、例: 5000）
 } qk_correlator_config;
 
 // 相関器を生成する。設定が不正なら nullptr。
@@ -36,4 +36,4 @@ bool qk_correlator_add(qk_correlator *correlator, const qk_event *event, size_t 
 }
 #endif
 
-#endif  // QUAKE_CORRELATOR_H
+#endif // QUAKE_CORRELATOR_H

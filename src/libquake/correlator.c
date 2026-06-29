@@ -14,7 +14,7 @@ struct qk_correlator {
     entry *entries;
     size_t count;
     size_t capacity;
-    uint64_t max_ts;  // これまでに観測した最大時刻（窓の基準）
+    uint64_t max_ts; // これまでに観測した最大時刻（窓の基準）
 };
 
 qk_correlator *qk_correlator_create(qk_correlator_config config) {
@@ -57,8 +57,7 @@ static bool ensure_capacity(qk_correlator *c) {
 
 // 窓の下限より古い記録を取り除く（配列を前詰めで圧縮）。
 static void prune(qk_correlator *c) {
-    const uint64_t cutoff =
-        c->max_ts > c->config.window_ms ? c->max_ts - c->config.window_ms : 0;
+    const uint64_t cutoff = c->max_ts > c->config.window_ms ? c->max_ts - c->config.window_ms : 0;
     size_t w = 0;
     for (size_t r = 0; r < c->count; r++) {
         if (c->entries[r].timestamp_ms >= cutoff) {
@@ -97,7 +96,7 @@ bool qk_correlator_add(qk_correlator *correlator, const qk_event *event, size_t 
     if (ensure_capacity(correlator)) {
         entry *slot = &correlator->entries[correlator->count];
         memcpy(slot->sensor_id, event->sensor_id, QK_SENSOR_ID_MAX);
-        slot->sensor_id[QK_SENSOR_ID_MAX - 1] = '\0';  // 終端を保証
+        slot->sensor_id[QK_SENSOR_ID_MAX - 1] = '\0'; // 終端を保証
         slot->timestamp_ms = event->timestamp_ms;
         correlator->count++;
     }

@@ -21,12 +21,12 @@ typedef enum qk_severity : uint8_t {
 
 // 1 観測点の地震検知イベント。状態を持たない純粋な値型なので構造体を公開する。
 typedef struct qk_event {
-    char sensor_id[QK_SENSOR_ID_MAX];  // 観測点 ID（NUL 終端）
-    uint64_t timestamp_ms;             // 検知時刻（UNIX エポックからのミリ秒）
-    double pga;                        // 最大地動加速度 PGA（m/s^2）
-    double sta_lta_ratio;              // 発報時の STA/LTA 比
-    double magnitude_est;              // 簡易マグニチュード推定
-    qk_severity severity;              // PGA から導いた深刻度
+    char sensor_id[QK_SENSOR_ID_MAX]; // 観測点 ID（NUL 終端）
+    uint64_t timestamp_ms;            // 検知時刻（UNIX エポックからのミリ秒）
+    double pga;                       // 最大地動加速度 PGA（m/s^2）
+    double sta_lta_ratio;             // 発報時の STA/LTA 比
+    double magnitude_est;             // 簡易マグニチュード推定
+    qk_severity severity;             // PGA から導いた深刻度
 } qk_event;
 
 // PGA（m/s^2）から深刻度を分類する。
@@ -42,4 +42,4 @@ typedef struct qk_event {
 }
 #endif
 
-#endif  // QUAKE_EVENT_H
+#endif // QUAKE_EVENT_H

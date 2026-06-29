@@ -16,13 +16,13 @@ extern "C" {
 typedef struct qk_sensor_sim qk_sensor_sim;
 
 typedef struct qk_sensor_sim_config {
-    uint64_t seed;            // 擬似乱数シード（0 は内部で 1 に補正）
-    double sample_rate_hz;    // サンプリング周波数（> 0、例: 100.0）
-    double noise_amplitude;   // 背景ノイズ振幅（m/s^2、例: 0.01）
-    double quake_amplitude;   // 地震波のピーク振幅（m/s^2、例: 2.0）
-    double quake_frequency;   // 地震波の周波数（Hz、例: 5.0）
-    size_t quake_onset_sample;  // 地震波が始まるサンプル番号
-    double quake_decay;       // 減衰係数（1 サンプルあたりの倍率、例: 0.999）
+    uint64_t seed;             // 擬似乱数シード（0 は内部で 1 に補正）
+    double sample_rate_hz;     // サンプリング周波数（> 0、例: 100.0）
+    double noise_amplitude;    // 背景ノイズ振幅（m/s^2、例: 0.01）
+    double quake_amplitude;    // 地震波のピーク振幅（m/s^2、例: 2.0）
+    double quake_frequency;    // 地震波の周波数（Hz、例: 5.0）
+    size_t quake_onset_sample; // 地震波が始まるサンプル番号
+    double quake_decay;        // 減衰係数（1 サンプルあたりの倍率、例: 0.999）
 } qk_sensor_sim_config;
 
 [[nodiscard]] qk_sensor_sim *qk_sensor_sim_create(qk_sensor_sim_config config);
@@ -39,4 +39,4 @@ double qk_sensor_sim_next(qk_sensor_sim *sim);
 }
 #endif
 
-#endif  // QUAKE_SENSOR_SIM_H
+#endif // QUAKE_SENSOR_SIM_H

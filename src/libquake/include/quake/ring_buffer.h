@@ -41,4 +41,4 @@ void qk_ring_buffer_clear(qk_ring_buffer *rb);
 }
 #endif
 
-#endif  // QUAKE_RING_BUFFER_H
+#endif // QUAKE_RING_BUFFER_H

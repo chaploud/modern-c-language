@@ -42,7 +42,7 @@ static void test_alert_when_enough_distinct_sensors(void **state) {
     assert_int_equal(count, 2);
 
     qk_event e3 = event_at("SITE-3", 2000);
-    assert_true(qk_correlator_add(c, &e3, &count));  // 3 観測点に到達
+    assert_true(qk_correlator_add(c, &e3, &count)); // 3 観測点に到達
     assert_int_equal(count, 3);
 
     qk_correlator_destroy(c);
@@ -64,7 +64,7 @@ static void test_window_expiry(void **state) {
     // 窓を大きく外れた時刻のイベントを入れると、古い記録は失効する。
     qk_event e_future = event_at("SITE-3", 10'000);
     assert_false(qk_correlator_add(c, &e_future, &count));
-    assert_int_equal(count, 1);  // 古い 2 件は窓外、残るのは SITE-3 のみ
+    assert_int_equal(count, 1); // 古い 2 件は窓外、残るのは SITE-3 のみ
 
     qk_correlator_destroy(c);
 }

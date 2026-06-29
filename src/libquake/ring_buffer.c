@@ -5,9 +5,9 @@
 struct qk_ring_buffer {
     double *data;
     size_t capacity;
-    size_t count;  // 現在の要素数（0..capacity）
-    size_t head;   // 次に書き込む位置（最古の次）
-    double sum;    // 保持要素のランニング合計
+    size_t count; // 現在の要素数（0..capacity）
+    size_t head;  // 次に書き込む位置（最古の次）
+    double sum;   // 保持要素のランニング合計
 };
 
 qk_ring_buffer *qk_ring_buffer_create(size_t capacity) {

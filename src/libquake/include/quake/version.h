@@ -13,4 +13,4 @@ const char *qk_version(void);
 }
 #endif
 
-#endif  // QUAKE_VERSION_H
+#endif // QUAKE_VERSION_H

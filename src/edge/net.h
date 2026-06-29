@@ -12,4 +12,4 @@ int net_send_all(int fd, const uint8_t *buf, size_t len);
 
 void net_close(int fd);
 
-#endif  // QUAKE_EDGE_NET_H
+#endif // QUAKE_EDGE_NET_H

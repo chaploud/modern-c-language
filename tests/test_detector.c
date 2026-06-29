@@ -23,7 +23,7 @@ static void test_invalid_config_returns_null(void **state) {
     assert_null(qk_detector_create(c));
 
     c = valid_config();
-    c.lta_window = c.sta_window;  // lta は sta より大きい必要がある
+    c.lta_window = c.sta_window; // lta は sta より大きい必要がある
     assert_null(qk_detector_create(c));
 
     c = valid_config();
@@ -72,7 +72,7 @@ static void test_detrigger_after_quiet(void **state) {
         (void)qk_detector_process(d, 1.0);
     }
     for (size_t i = 0; i < 10; i++) {
-        (void)qk_detector_process(d, 10.0);  // 発報させる
+        (void)qk_detector_process(d, 10.0); // 発報させる
     }
     // 再び静かになれば、いずれ発報状態を抜ける。
     bool released = false;

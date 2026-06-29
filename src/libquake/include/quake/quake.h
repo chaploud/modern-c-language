@@ -11,4 +11,4 @@
 #include "quake/sensor_sim.h"
 #include "quake/version.h"
 
-#endif  // QUAKE_QUAKE_H
+#endif // QUAKE_QUAKE_H

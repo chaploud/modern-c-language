@@ -9,7 +9,7 @@ static constexpr double k_pi = 3.14159265358979323846;
 struct qk_sensor_sim {
     qk_sensor_sim_config config;
     uint64_t rng_state;  // xorshift64 の状態
-    size_t sample_index;  // これまでに生成したサンプル数
+    size_t sample_index; // これまでに生成したサンプル数
 };
 
 // 決定論的な擬似乱数（xorshift64）。同じ seed なら同じ列を返す。
@@ -24,7 +24,7 @@ static uint64_t xorshift64(uint64_t *state) {
 
 // [0, 1) の一様乱数。上位 53 ビットを使う。
 static double next_unit(uint64_t *state) {
-    constexpr double scale = 1.0 / 9007199254740992.0;  // 1 / 2^53
+    constexpr double scale = 1.0 / 9007199254740992.0; // 1 / 2^53
     return (double)(xorshift64(state) >> 11) * scale;
 }
 

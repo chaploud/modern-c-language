@@ -6,9 +6,9 @@
 
 struct qk_detector {
     qk_detector_config config;
-    qk_ring_buffer *sta;  // 短期窓（特性関数の値を保持）
-    qk_ring_buffer *lta;  // 長期窓
-    bool triggered;       // 現在発報状態か
+    qk_ring_buffer *sta; // 短期窓（特性関数の値を保持）
+    qk_ring_buffer *lta; // 長期窓
+    bool triggered;      // 現在発報状態か
 };
 
 qk_detector *qk_detector_create(qk_detector_config config) {
@@ -73,7 +73,7 @@ qk_detector_result qk_detector_process(qk_detector *detector, double sample) {
         if (ratio >= detector->config.trigger_ratio) {
             detector->triggered = true;
             result.triggered = true;
-            result.onset = true;  // 未発報→発報の遷移点
+            result.onset = true; // 未発報→発報の遷移点
         }
     } else if (ratio <= detector->config.detrigger_ratio) {
         detector->triggered = false;

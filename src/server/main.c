@@ -46,8 +46,8 @@ static bool parse_args(int argc, char **argv, server_options *opts, int *exit_co
         const char *arg = argv[i];
         const bool has_next = i + 1 < argc;
         if (strcmp(arg, "--help") == 0) {
-            (void)fprintf(stderr,
-                          "使い方: %s [--port N] [--min-sensors N] [--window-ms N]\n", argv[0]);
+            (void)fprintf(stderr, "使い方: %s [--port N] [--min-sensors N] [--window-ms N]\n",
+                          argv[0]);
             *exit_code = 0;
             return false;
         } else if (strcmp(arg, "--port") == 0 && has_next) {
@@ -86,9 +86,8 @@ int main(int argc, char **argv) {
     signal(SIGTERM, on_signal);
     signal(SIGPIPE, SIG_IGN);
 
-    qk_correlator *correlator =
-        qk_correlator_create((qk_correlator_config){.min_sensors = opts.min_sensors,
-                                                    .window_ms = opts.window_ms});
+    qk_correlator *correlator = qk_correlator_create(
+        (qk_correlator_config){.min_sensors = opts.min_sensors, .window_ms = opts.window_ms});
     if (correlator == nullptr) {
         (void)fprintf(stderr, "相関器の初期化に失敗\n");
         return 1;
@@ -100,8 +99,7 @@ int main(int argc, char **argv) {
         qk_correlator_destroy(correlator);
         return 1;
     }
-    (void)fprintf(stderr,
-                  "ポート %u で待ち受け中。広域アラート条件: %zu 観測点 / %llu ms\n",
+    (void)fprintf(stderr, "ポート %u で待ち受け中。広域アラート条件: %zu 観測点 / %llu ms\n",
                   opts.port, opts.min_sensors, (unsigned long long)opts.window_ms);
 
     // index 0 は待ち受けソケット。1.. がクライアント。
@@ -115,7 +113,7 @@ int main(int argc, char **argv) {
         int ready = poll(pfds, nfds, 1000);
         if (ready < 0) {
             if (errno == EINTR) {
-                continue;  // シグナルで中断されたら再試行
+                continue; // シグナルで中断されたら再試行
             }
             break;
         }
@@ -136,7 +134,7 @@ int main(int argc, char **argv) {
                         (void)close(cfd);
                     }
                 } else {
-                    (void)close(cfd);  // 上限に達したら受け入れない
+                    (void)close(cfd); // 上限に達したら受け入れない
                 }
             }
         }
@@ -151,7 +149,7 @@ int main(int argc, char **argv) {
                 client_state *cs = &clients[i];
                 ssize_t k = recv(pfds[i].fd, cs->buf + cs->len, CLIENT_BUF_CAP - cs->len, 0);
                 if (k <= 0) {
-                    drop = true;  // 切断またはエラー
+                    drop = true; // 切断またはエラー
                 } else {
                     cs->len += (size_t)k;
 
@@ -173,9 +171,9 @@ int main(int argc, char **argv) {
                             }
                             off += consumed;
                         } else if (st == QK_ERR_INCOMPLETE) {
-                            break;  // 続きの到着待ち
+                            break; // 続きの到着待ち
                         } else {
-                            drop = true;  // 不正なフレーム
+                            drop = true; // 不正なフレーム
                         }
                     }
 

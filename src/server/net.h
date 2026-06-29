@@ -7,4 +7,4 @@
 // 成功で待ち受け記述子、失敗で -1 を返す。
 int net_listen(uint16_t port, int backlog);
 
-#endif  // QUAKE_SERVER_NET_H
+#endif // QUAKE_SERVER_NET_H

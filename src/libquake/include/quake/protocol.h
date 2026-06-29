@@ -27,10 +27,10 @@ extern "C" {
 
 typedef enum qk_status : int {
     QK_OK = 0,
-    QK_ERR_ALLOC = -1,       // メモリ確保失敗
-    QK_ERR_PARSE = -2,       // JSON として不正、または必須フィールド欠落
-    QK_ERR_RANGE = -3,       // 長さ・サイズが範囲外（オーバーフロー含む）
-    QK_ERR_INCOMPLETE = -4,  // ストリームにまだ 1 フレーム分そろっていない
+    QK_ERR_ALLOC = -1,      // メモリ確保失敗
+    QK_ERR_PARSE = -2,      // JSON として不正、または必須フィールド欠落
+    QK_ERR_RANGE = -3,      // 長さ・サイズが範囲外（オーバーフロー含む）
+    QK_ERR_INCOMPLETE = -4, // ストリームにまだ 1 フレーム分そろっていない
 } qk_status;
 
 // イベントを JSON テキスト（NUL 終端）へ変換する。
@@ -57,4 +57,4 @@ typedef enum qk_status : int {
 }
 #endif
 
-#endif  // QUAKE_PROTOCOL_H
+#endif // QUAKE_PROTOCOL_H

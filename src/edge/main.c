@@ -20,7 +20,7 @@ typedef struct {
     double duration_seconds;
     double sample_rate_hz;
     uint64_t seed;
-    bool inject;  // 地震波を注入するか（デモ用）
+    bool inject; // 地震波を注入するか（デモ用）
 } edge_options;
 
 static edge_options default_options(void) {
@@ -155,7 +155,7 @@ int main(int argc, char **argv) {
                   opts.host, opts.port, total_samples);
 
     const uint64_t base_ms = wall_clock_ms();
-    double peak = 0.0;  // 減衰させながら最近のピーク加速度を追う
+    double peak = 0.0; // 減衰させながら最近のピーク加速度を追う
     int events_sent = 0;
 
     for (size_t i = 0; i < total_samples; i++) {

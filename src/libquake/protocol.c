@@ -15,12 +15,13 @@ qk_status qk_event_to_json(const qk_event *event, char **out, size_t *out_len) {
     }
 
     // どれか一つでも追加に失敗したら確保失敗として扱う。
-    bool ok = cJSON_AddStringToObject(root, "sensor_id", event->sensor_id) != nullptr &&
-              cJSON_AddNumberToObject(root, "timestamp_ms", (double)event->timestamp_ms) != nullptr &&
-              cJSON_AddNumberToObject(root, "pga", event->pga) != nullptr &&
-              cJSON_AddNumberToObject(root, "sta_lta_ratio", event->sta_lta_ratio) != nullptr &&
-              cJSON_AddNumberToObject(root, "magnitude_est", event->magnitude_est) != nullptr &&
-              cJSON_AddNumberToObject(root, "severity", (double)event->severity) != nullptr;
+    bool ok =
+        cJSON_AddStringToObject(root, "sensor_id", event->sensor_id) != nullptr &&
+        cJSON_AddNumberToObject(root, "timestamp_ms", (double)event->timestamp_ms) != nullptr &&
+        cJSON_AddNumberToObject(root, "pga", event->pga) != nullptr &&
+        cJSON_AddNumberToObject(root, "sta_lta_ratio", event->sta_lta_ratio) != nullptr &&
+        cJSON_AddNumberToObject(root, "magnitude_est", event->magnitude_est) != nullptr &&
+        cJSON_AddNumberToObject(root, "severity", (double)event->severity) != nullptr;
     if (!ok) {
         cJSON_Delete(root);
         return QK_ERR_ALLOC;
@@ -32,7 +33,7 @@ qk_status qk_event_to_json(const qk_event *event, char **out, size_t *out_len) {
         return QK_ERR_ALLOC;
     }
 
-    *out = text;  // cJSON が malloc したものを呼び出し側が free する
+    *out = text; // cJSON が malloc したものを呼び出し側が free する
     *out_len = strlen(text);
     return QK_OK;
 }
@@ -62,8 +63,8 @@ qk_status qk_event_from_json(const char *json, size_t len, qk_event *out) {
     double severity = 0.0;
 
     bool ok = cJSON_IsString(sensor) && sensor->valuestring != nullptr &&
-              read_number(root, "timestamp_ms", &timestamp) &&
-              read_number(root, "pga", &pga) && read_number(root, "sta_lta_ratio", &ratio) &&
+              read_number(root, "timestamp_ms", &timestamp) && read_number(root, "pga", &pga) &&
+              read_number(root, "sta_lta_ratio", &ratio) &&
               read_number(root, "magnitude_est", &magnitude) &&
               read_number(root, "severity", &severity);
     if (!ok) {
@@ -145,12 +146,12 @@ qk_status qk_frame_encode(const qk_event *event, uint8_t **out, size_t *out_len)
 
 qk_status qk_frame_decode(const uint8_t *buf, size_t len, qk_event *out, size_t *consumed) {
     if (len < QK_FRAME_HEADER_LEN) {
-        return QK_ERR_INCOMPLETE;  // 長さ前置きすら届いていない
+        return QK_ERR_INCOMPLETE; // 長さ前置きすら届いていない
     }
 
     const uint32_t payload_len = read_be32(buf);
     if (payload_len > QK_FRAME_MAX_PAYLOAD) {
-        return QK_ERR_RANGE;  // 過大な長さ前置きは拒否
+        return QK_ERR_RANGE; // 過大な長さ前置きは拒否
     }
 
     size_t total = 0;
@@ -158,7 +159,7 @@ qk_status qk_frame_decode(const uint8_t *buf, size_t len, qk_event *out, size_t 
         return QK_ERR_RANGE;
     }
     if (len < total) {
-        return QK_ERR_INCOMPLETE;  // ペイロードがまだ全部届いていない
+        return QK_ERR_INCOMPLETE; // ペイロードがまだ全部届いていない
     }
 
     qk_status status =

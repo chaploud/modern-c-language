@@ -98,10 +98,8 @@ static void test_invalid_json(void **state) {
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_json_roundtrip),
-        cmocka_unit_test(test_frame_roundtrip),
-        cmocka_unit_test(test_frame_incomplete),
-        cmocka_unit_test(test_frame_oversized_length),
+        cmocka_unit_test(test_json_roundtrip),   cmocka_unit_test(test_frame_roundtrip),
+        cmocka_unit_test(test_frame_incomplete), cmocka_unit_test(test_frame_oversized_length),
         cmocka_unit_test(test_invalid_json),
     };
     return cmocka_run_group_tests(tests, nullptr, nullptr);

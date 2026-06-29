@@ -11,7 +11,7 @@ int net_listen(uint16_t port, int backlog) {
     (void)snprintf(port_str, sizeof port_str, "%u", (unsigned)port);
 
     struct addrinfo hints = {
-        .ai_family = AF_INET,  // デモは IPv4 で待ち受ける
+        .ai_family = AF_INET, // デモは IPv4 で待ち受ける
         .ai_socktype = SOCK_STREAM,
         .ai_flags = AI_PASSIVE,
     };
