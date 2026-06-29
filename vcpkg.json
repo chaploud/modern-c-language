@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg/master/scripts/vcpkg.schema.json",
+  "name": "quakelink",
+  "version": "1.0.0",
+  "description": "ISO C23 で書いた地震早期検知パイプラインのリファレンスプロジェクト",
+  "homepage": "https://github.com/chaploud/modern-c-language",
+  "license": "MIT",
+  "builtin-baseline": "a0400024711b283056538ac19ced80b91a83c24c",
+  "dependencies": [
+    "cjson"
+  ],
+  "features": {
+    "tests": {
+      "description": "単体テスト用の依存（cmocka）",
+      "dependencies": [
+        "cmocka"
+      ]
+    }
+  },
+  "default-features": [
+    "tests"
+  ]
+}
