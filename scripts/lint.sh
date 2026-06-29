@@ -10,12 +10,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 BUILD_DIR="${BUILD_DIR:-build/dev}"
 
-# ツールの場所（macOS は Homebrew LLVM を優先。Apple 標準には clang-tidy 等が無い）。
-CLANG_FORMAT="$(command -v clang-format || echo /opt/homebrew/opt/llvm/bin/clang-format)"
-CLANG_TIDY="$(command -v clang-tidy || echo /opt/homebrew/opt/llvm/bin/clang-tidy)"
-if [ -x /opt/homebrew/opt/llvm/bin/clang-format ]; then
-  CLANG_FORMAT=/opt/homebrew/opt/llvm/bin/clang-format
-  CLANG_TIDY=/opt/homebrew/opt/llvm/bin/clang-tidy
+# ツールの場所。CLANG_FORMAT / CLANG_TIDY を環境変数で上書き可能（CI で版指定する）。
+# 未指定なら macOS は Homebrew LLVM を優先（Apple 標準には clang-tidy 等が無い）。
+CLANG_FORMAT="${CLANG_FORMAT:-$(command -v clang-format || echo /opt/homebrew/opt/llvm/bin/clang-format)}"
+CLANG_TIDY="${CLANG_TIDY:-$(command -v clang-tidy || echo /opt/homebrew/opt/llvm/bin/clang-tidy)}"
+if [ -z "${CLANG_FORMAT:-}" ] || [ ! -x "$CLANG_FORMAT" ]; then
+  if [ -x /opt/homebrew/opt/llvm/bin/clang-format ]; then
+    CLANG_FORMAT=/opt/homebrew/opt/llvm/bin/clang-format
+    CLANG_TIDY=/opt/homebrew/opt/llvm/bin/clang-tidy
+  fi
 fi
 
 # macOS では Homebrew clang-tidy が SDK を見つけられないため sysroot を渡す。

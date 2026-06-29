@@ -1,0 +1,23 @@
+# pre-commit（https://pre-commit.com）の設定。
+# 導入: pipx install pre-commit && pre-commit install
+# 以後、コミット時に自動で整形チェックと軽微な検査が走る。
+
+# quake_version.txt は #embed で取り込む生データで、末尾改行を付けると
+# バージョン文字列が "1.0.0\n" になってしまうため各種 fixer の対象外にする。
+exclude: ^src/libquake/quake_version\.txt$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v20.1.0
+    hooks:
+      - id: clang-format
+        files: \.(c|h)$
