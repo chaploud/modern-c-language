@@ -53,7 +53,7 @@ double qk_sensor_sim_next(qk_sensor_sim *sim) {
 
     // 背景ノイズ: [-noise, noise] の一様乱数。
     const double u = next_unit(&sim->rng_state);
-    double value = (2.0 * u - 1.0) * c->noise_amplitude;
+    double value = ((2.0 * u) - 1.0) * c->noise_amplitude;
 
     // 地震波: onset 以降、減衰する正弦波を重畳する。
     if (n >= c->quake_onset_sample) {

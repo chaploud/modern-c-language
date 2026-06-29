@@ -28,7 +28,7 @@ double qk_estimate_magnitude(double pga) {
     }
     constexpr double scale = 2.0;
     constexpr double offset = 3.0;
-    return scale * log10(pga + 1.0) + offset;
+    return (scale * log10(pga + 1.0)) + offset;
 }
 
 const char *qk_severity_name(qk_severity severity) {

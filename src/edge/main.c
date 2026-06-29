@@ -86,7 +86,7 @@ static bool parse_args(int argc, char **argv, edge_options *opts, int *exit_code
 static uint64_t wall_clock_ms(void) {
     struct timespec ts;
     (void)clock_gettime(CLOCK_REALTIME, &ts);
-    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)(ts.tv_nsec / 1'000'000);
+    return ((uint64_t)ts.tv_sec * 1000u) + (uint64_t)(ts.tv_nsec / 1'000'000);
 }
 
 // 検知イベントを 1 フレームにエンコードして送る。成功で 0。

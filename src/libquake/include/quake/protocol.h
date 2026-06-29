@@ -23,7 +23,8 @@ extern "C" {
 #define QK_FRAME_HEADER_LEN 4u
 
 // ペイロードの上限。過大な長さ前置きに対する防御。
-#define QK_FRAME_MAX_PAYLOAD (64u * 1024u)
+// size_t で計算させ、int 同士の乗算が暗黙に拡張される事態を避ける。
+#define QK_FRAME_MAX_PAYLOAD ((size_t)64 * 1024)
 
 typedef enum qk_status : int {
     QK_OK = 0,
