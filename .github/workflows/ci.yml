@@ -5,131 +5,96 @@ on:
     branches: [main]
   pull_request:
 
+# 最小権限: 中身を読むだけ。書き込みトークンは渡さない。
+permissions:
+  contents: read
+
 # 同一ブランチの古い実行はキャンセルする。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  VCPKG_ROOT: ${{ github.workspace }}/vcpkg
-
 jobs:
   build-test:
-    name: build & test (${{ matrix.compiler }})
+    name: Nix build & test (${{ matrix.shell }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        compiler: [gcc, clang]
+        # default = Clang 20、gcc = GCC 15。どちらも flake が固定する。
+        shell: [default, gcc]
     steps:
-      - uses: actions/checkout@v4
-
-      - name: 基本ツールの導入
-        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake
-
-      - name: GCC 15 の導入
-        if: matrix.compiler == 'gcc'
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      - name: 構成・ビルド・テスト（Nix devShell）
         run: |
-          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
-          sudo apt-get update
-          sudo apt-get install -y gcc-15
-
-      - name: Clang の導入（C23 #embed には clang 19+ が必要）
-        if: matrix.compiler == 'clang'
-        run: |
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 20
-
-      - name: vcpkg の用意
-        run: |
-          git clone https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
-          "$VCPKG_ROOT/bootstrap-vcpkg.sh"
-
-      - name: vcpkg バイナリキャッシュ
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/vcpkg/archives
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-
-      - name: 構成・ビルド・テスト
-        run: |
-          if [ "${{ matrix.compiler }}" = "clang" ]; then
-            export CC=clang-20
-            cmake --preset dev
-            cmake --build --preset dev
-            ctest --preset dev
-          else
-            cmake --preset gcc
-            cmake --build --preset gcc
-            ctest --preset gcc
-          fi
+          nix develop ".#${{ matrix.shell }}" --command bash -c '
+            set -e
+            cmake --preset nix
+            cmake --build --preset nix
+            ctest --preset nix
+          '
 
   sanitizers:
-    name: sanitizers (ASan/UBSan)
+    name: Nix sanitizers (ASan/UBSan)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build cmake
-      - name: Clang の導入
-        run: |
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 20
-      - name: vcpkg の用意
-        run: |
-          git clone https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
-          "$VCPKG_ROOT/bootstrap-vcpkg.sh"
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
       - name: ASan/UBSan でビルド・テスト
         run: |
-          export CC=clang-20
-          cmake --preset asan
-          cmake --build --preset asan
-          ctest --preset asan
+          nix develop --command bash -c '
+            set -e
+            cmake --preset nix-asan
+            cmake --build --preset nix-asan
+            ctest --preset nix-asan
+          '
 
   lint:
     name: lint (format / clang-tidy / cppcheck)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: ツール導入
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      - name: lint 実行（Nix のツールを使用）
         run: |
-          sudo apt-get update && sudo apt-get install -y ninja-build cmake cppcheck
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 20
-          sudo apt-get install -y clang-format-20 clang-tidy-20
-      - name: vcpkg の用意
-        run: |
-          git clone https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
-          "$VCPKG_ROOT/bootstrap-vcpkg.sh"
-      - name: compile_commands 生成（clang-tidy 用）
-        run: |
-          export CC=clang-20
-          cmake --preset dev
-      - name: lint 実行
-        env:
-          CLANG_FORMAT: clang-format-20
-          CLANG_TIDY: clang-tidy-20
-        run: bash scripts/lint.sh
+          nix develop --command bash -c '
+            set -e
+            cmake --preset nix
+            BUILD_DIR=build/nix scripts/lint.sh
+          '
 
   werror:
-    name: -Werror ビルド（Clang Release）
+    name: -Werror ビルド（Release）
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build cmake
-      - name: Clang の導入
-        run: |
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 20
-      - name: vcpkg の用意
-        run: |
-          git clone https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
-          "$VCPKG_ROOT/bootstrap-vcpkg.sh"
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
       - name: Release ビルド（警告をエラー扱い）
         run: |
-          export CC=clang-20
-          cmake --preset release
-          cmake --build --preset release
+          nix develop --command bash -c '
+            set -e
+            cmake -S . -B build/werror -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release -DQUAKE_WERROR=ON \
+              -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+            cmake --build build/werror
+          '
+
+  vcpkg-path:
+    name: vcpkg パス（代替の依存解決）
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      - name: vcpkg マニフェストで構成・ビルド・テスト
+        run: |
+          # $HOME / $VCPKG_ROOT は入れ子の bash -c 側で展開させる意図（shellcheck は見抜けない）。
+          # shellcheck disable=SC2016
+          nix develop --command bash -c '
+            set -e
+            git clone --depth 1 https://github.com/microsoft/vcpkg "$HOME/vcpkg"
+            export VCPKG_ROOT="$HOME/vcpkg"
+            cmake --preset dev
+            cmake --build --preset dev
+            ctest --preset dev
+          '
