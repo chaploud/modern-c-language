@@ -87,3 +87,31 @@
 | ASan/UBSan（単体 + e2e） | 違反 0 |
 | `-Werror` Release | 通過 |
 | actionlint | 警告 0、Action は SHA 固定・最小権限 |
+
+## 5. レビュープラグイン動員による改善（2026-06-30）
+
+専門レビューエージェント 5 種（correctness/security・silent-failure・型設計・テスト・API footgun）を
+並列で動員し、収束した指摘を修正した。コンパイラ系ツール（clang-tidy / -fanalyzer / ASan）が
+拾えない「信頼できない入力に対するロジック」「API の誤用しやすさ」に集中して効いた。
+
+修正した主な指摘:
+
+- **[HIGH] 相関窓の時刻汚染**: `qk_correlator` が窓の基準にイベント自己申告の `timestamp_ms`
+  （信頼できない・単調増加でない）を使い、1 件の異常な未来時刻で `max_ts` が汚染され広域アラートが
+  恒久抑制されうる問題。**窓の基準をサーバー受信時刻（`now_ms`）に変更**して根絶
+  （`qk_correlator_add` に `now_ms` 引数を追加、`max_ts` を廃止）。回帰テスト追加。
+- **[HIGH] 送信パスの境界外読み取り**: 公開値型 `qk_event.sensor_id` が非 NUL 終端だと
+  `qk_event_to_json` の `strlen` 系で越境読み取り。**`qk_event_set_sensor_id`（安全な setter）を追加**し、
+  `to_json` は `strnlen` で終端を検査して未終端なら `QK_ERR_RANGE`。`from_json` は上限超過 ID を
+  黙って切り詰めず拒否（相関の観測点同一視を防ぐ）。
+- **[MED] 沈黙失敗の解消**: `accept()` 失敗の `errno` ログ（fd 枯渇時のビジーループ要因の可視化）、
+  `clock_gettime` 失敗時の未初期化値使用を回避、`qk_correlator_add` に `[[nodiscard]]`。
+- **[MED] 壊れたフレームでの詰まり**: `qk_frame_decode` が `QK_ERR_PARSE` 時にも `consumed`
+  （フレーム長）を返すよう契約を明確化し、サーバーは壊れた 1 フレームだけスキップして接続を維持。
+- **[MED] OOM 時の状態破壊回避**: 相関器の確保失敗時に窓状態を壊さない順序に修正。
+- **テスト拡充**: マルチフレーム `consumed` 整合、`onset` がエピソードにつき 1 回、分類の境界値、
+  severity クランプ、seed=0 補正、リングバッファの複数周回、相関の時刻汚染拒否、
+  **e2e に陰性ケース（2 観測点ではアラートが出ない）** を追加（陽性のみの弱いオラクルを是正）。
+
+未修正（意図的に残す）: リングバッファのランニング合計の浮動小数誤差（長時間運用時のみ／
+self-review §3）、相関の O(n²)（観測点数が小さい前提）、`--port` の範囲飽和（デモ品質）。
