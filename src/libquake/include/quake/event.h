@@ -38,6 +38,12 @@ typedef struct qk_event {
 // 深刻度の表示名（英語の安定したラベル）を返す。
 [[nodiscard]] const char *qk_severity_name(qk_severity severity);
 
+// sensor_id を安全に設定する（QK_SENSOR_ID_MAX-1 文字へ切り詰め、必ず NUL 終端）。
+// qk_event は値型なので手でフィールドを埋められるが、その場合 NUL 終端は呼び出し側の
+// 責任になる。終端されていない sensor_id はシリアライズ時に境界外読み取りを招くため、
+// このセッター経由で設定するのが安全。
+void qk_event_set_sensor_id(qk_event *event, const char *id);
+
 #ifdef __cplusplus
 }
 #endif

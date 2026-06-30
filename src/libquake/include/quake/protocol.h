@@ -48,9 +48,13 @@ typedef enum qk_status : int {
 [[nodiscard]] qk_status qk_frame_encode(const qk_event *event, uint8_t **out, size_t *out_len);
 
 // 受信ストリーム buf（長さ len）の先頭から 1 フレームの復号を試みる。
-// 成功すると *out にイベント、*consumed に消費したバイト数を返す。
-// まだ 1 フレーム分そろっていなければ QK_ERR_INCOMPLETE を返す
-// （呼び出し側はさらに読み足して再試行する）。
+// 戻り値と出力引数の契約:
+//   - QK_OK: *out にイベント、*consumed にフレーム長。
+//   - QK_ERR_INCOMPLETE: まだ 1 フレーム分そろっていない。*out/*consumed は未設定。
+//     呼び出し側はさらに読み足して再試行する。
+//   - QK_ERR_PARSE: フレーム境界は確定しているがペイロードが不正。*out は無効だが
+//     *consumed にフレーム長を書くので、その 1 フレームだけ捨てて次へ進める。
+//   - QK_ERR_RANGE: 長さ前置きが過大などで境界を復元できない。*consumed は未設定。
 [[nodiscard]] qk_status qk_frame_decode(const uint8_t *buf, size_t len, qk_event *out,
                                         size_t *consumed);
 

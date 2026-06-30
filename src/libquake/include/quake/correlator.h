@@ -27,10 +27,15 @@ typedef struct qk_correlator_config {
 void qk_correlator_destroy(qk_correlator *correlator);
 
 // イベントを投入する。
-// 直近 window_ms 以内の相異なる観測点数が min_sensors 以上になったら true を返す
-// （= このイベントで広域アラート条件を満たした、またはすでに満たしている）。
+// now_ms は呼び出し側（サーバー）の受信時刻。窓はこの now_ms を基準に張る。
+// event->timestamp_ms はネットワーク越しの信頼できない入力なので窓の基準には使わない
+// （単調増加が保証されず、異常な未来時刻 1 件で窓が恒久的に壊れるのを避けるため）。
+// 受信時刻ベースで直近 window_ms 以内の相異なる観測点数が min_sensors 以上なら true を返す
+// （= 広域アラート条件を満たした、またはすでに満たしている）。
 // out_sensor_count が非 nullptr なら、窓内の相異なる観測点数を書き込む。
-bool qk_correlator_add(qk_correlator *correlator, const qk_event *event, size_t *out_sensor_count);
+// 戻り値は広域アラートの成否そのものなので無視してはならない。
+[[nodiscard]] bool qk_correlator_add(qk_correlator *correlator, const qk_event *event,
+                                     uint64_t now_ms, size_t *out_sensor_count);
 
 #ifdef __cplusplus
 }

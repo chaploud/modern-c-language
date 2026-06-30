@@ -3,10 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-// 窓内に保持する 1 発報の記録（センサー ID と時刻だけで十分）。
+// 窓内に保持する 1 発報の記録。
+// 窓の基準にはイベント自身の timestamp ではなく「受信時刻 recv_ms」を使う。
+// timestamp はネットワーク越しの信頼できない入力であり、これを窓の基準にすると
+// 1 件の異常な未来時刻で窓が恒久的に壊れ（広域アラートが永久に出なくなる）うるため。
 typedef struct {
     char sensor_id[QK_SENSOR_ID_MAX];
-    uint64_t timestamp_ms;
+    uint64_t recv_ms;
 } entry;
 
 struct qk_correlator {
@@ -14,7 +17,6 @@ struct qk_correlator {
     entry *entries;
     size_t count;
     size_t capacity;
-    uint64_t max_ts; // これまでに観測した最大時刻（窓の基準）
 };
 
 qk_correlator *qk_correlator_create(qk_correlator_config config) {
@@ -29,7 +31,6 @@ qk_correlator *qk_correlator_create(qk_correlator_config config) {
     c->entries = nullptr;
     c->count = 0;
     c->capacity = 0;
-    c->max_ts = 0;
     return c;
 }
 
@@ -55,12 +56,12 @@ static bool ensure_capacity(qk_correlator *c) {
     return true;
 }
 
-// 窓の下限より古い記録を取り除く（配列を前詰めで圧縮）。
-static void prune(qk_correlator *c) {
-    const uint64_t cutoff = c->max_ts > c->config.window_ms ? c->max_ts - c->config.window_ms : 0;
+// 受信時刻 now_ms を基準に、窓の下限より古い記録を取り除く（配列を前詰めで圧縮）。
+static void prune(qk_correlator *c, uint64_t now_ms) {
+    const uint64_t cutoff = now_ms > c->config.window_ms ? now_ms - c->config.window_ms : 0;
     size_t w = 0;
     for (size_t r = 0; r < c->count; r++) {
-        if (c->entries[r].timestamp_ms >= cutoff) {
+        if (c->entries[r].recv_ms >= cutoff) {
             if (w != r) {
                 c->entries[w] = c->entries[r];
             }
@@ -88,21 +89,19 @@ static size_t distinct_sensors(const qk_correlator *c) {
     return distinct;
 }
 
-bool qk_correlator_add(qk_correlator *correlator, const qk_event *event, size_t *out_sensor_count) {
-    if (event->timestamp_ms > correlator->max_ts) {
-        correlator->max_ts = event->timestamp_ms;
-    }
-
+bool qk_correlator_add(qk_correlator *correlator, const qk_event *event, uint64_t now_ms,
+                       size_t *out_sensor_count) {
+    // 先に容量を確保する。失敗しても既存の記録・窓の状態は一切壊さず、
+    // 現状のままで判定だけ続ける（今回のイベントは取りこぼすが状態は健全なまま）。
     if (ensure_capacity(correlator)) {
         entry *slot = &correlator->entries[correlator->count];
         memcpy(slot->sensor_id, event->sensor_id, QK_SENSOR_ID_MAX);
         slot->sensor_id[QK_SENSOR_ID_MAX - 1] = '\0'; // 終端を保証
-        slot->timestamp_ms = event->timestamp_ms;
+        slot->recv_ms = now_ms;
         correlator->count++;
     }
-    // 確保に失敗した場合でも既存の記録だけで判定を続ける（黙って状態を壊さない）。
 
-    prune(correlator);
+    prune(correlator, now_ms);
 
     const size_t distinct = distinct_sensors(correlator);
     if (out_sensor_count != nullptr) {

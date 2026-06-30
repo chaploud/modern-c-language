@@ -31,7 +31,10 @@ typedef struct qk_detector_result {
     bool onset;     // このサンプルで「未発報→発報」へ遷移したか
 } qk_detector_result;
 
-// 検知器を生成する。設定が不正（窓が 0、sta>=lta、比が非正）なら nullptr。
+// 検知器を生成する。次のいずれかで設定が不正なら nullptr を返す:
+//   - sta_window == 0、または lta_window <= sta_window
+//   - trigger_ratio <= 0、または detrigger_ratio <= 0
+//   - detrigger_ratio > trigger_ratio（ヒステリシスが成り立たない）
 [[nodiscard]] qk_detector *qk_detector_create(qk_detector_config config);
 
 void qk_detector_destroy(qk_detector *detector);

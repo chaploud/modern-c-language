@@ -9,6 +9,13 @@
 // ── JSON シリアライズ ────────────────────────────────────────────
 
 qk_status qk_event_to_json(const qk_event *event, char **out, size_t *out_len) {
+    // sensor_id は固定長配列だが NUL 終端は呼び出し側の契約。終端されていない
+    // バッファをそのまま cJSON（内部で strlen）へ渡すと境界外読み取りになるため、
+    // 範囲内に終端があることをここで確かめる（無ければ不正入力として拒否）。
+    if (strnlen(event->sensor_id, QK_SENSOR_ID_MAX) == QK_SENSOR_ID_MAX) {
+        return QK_ERR_RANGE;
+    }
+
     cJSON *root = cJSON_CreateObject();
     if (root == nullptr) {
         return QK_ERR_ALLOC;
@@ -71,8 +78,14 @@ qk_status qk_event_from_json(const char *json, size_t len, qk_event *out) {
         goto done;
     }
 
+    // センサー ID が上限を超える場合は黙って切り詰めない。切り詰めると先頭が一致する
+    // 別観測点が同一視され、相関の「相異なる観測点数」判定が崩れるため、不正として拒否する。
+    if (strlen(sensor->valuestring) >= QK_SENSOR_ID_MAX) {
+        status = QK_ERR_RANGE;
+        goto done;
+    }
+
     qk_event event = {0};
-    // センサー ID は固定長へ切り詰めてコピーし、必ず NUL 終端する。
     strncpy(event.sensor_id, sensor->valuestring, QK_SENSOR_ID_MAX - 1);
     event.sensor_id[QK_SENSOR_ID_MAX - 1] = '\0';
     event.timestamp_ms = (uint64_t)timestamp;
@@ -164,10 +177,9 @@ qk_status qk_frame_decode(const uint8_t *buf, size_t len, qk_event *out, size_t 
 
     qk_status status =
         qk_event_from_json((const char *)(buf + QK_FRAME_HEADER_LEN), payload_len, out);
-    if (status != QK_OK) {
-        return status;
-    }
-
+    // この時点でフレーム境界（total バイト）は確定している。ペイロードが不正でも
+    // consumed を書いておけば、呼び出し側はその 1 フレームだけ捨てて次へ進める
+    // （壊れた 1 フレームでストリーム全体が詰まるのを防ぐ）。*out は成功時のみ有効。
     *consumed = total;
-    return QK_OK;
+    return status;
 }

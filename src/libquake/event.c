@@ -1,6 +1,7 @@
 #include "quake/event.h"
 
 #include <math.h>
+#include <string.h>
 
 qk_severity qk_classify(double pga) {
     // PGA（m/s^2）の閾値。地震動強度の境界をおおまかに模した題材用の値。
@@ -29,6 +30,11 @@ double qk_estimate_magnitude(double pga) {
     constexpr double scale = 2.0;
     constexpr double offset = 3.0;
     return (scale * log10(pga + 1.0)) + offset;
+}
+
+void qk_event_set_sensor_id(qk_event *event, const char *id) {
+    strncpy(event->sensor_id, id, QK_SENSOR_ID_MAX - 1);
+    event->sensor_id[QK_SENSOR_ID_MAX - 1] = '\0';
 }
 
 const char *qk_severity_name(qk_severity severity) {

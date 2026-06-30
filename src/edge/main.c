@@ -85,7 +85,9 @@ static bool parse_args(int argc, char **argv, edge_options *opts, int *exit_code
 // 現在時刻（UNIX エポックからのミリ秒）。
 static uint64_t wall_clock_ms(void) {
     struct timespec ts;
-    (void)clock_gettime(CLOCK_REALTIME, &ts);
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
+        return 0; // 失敗時は未初期化の ts を読まない
+    }
     return ((uint64_t)ts.tv_sec * 1000u) + (uint64_t)(ts.tv_nsec / 1'000'000);
 }
 
@@ -107,6 +109,11 @@ int main(int argc, char **argv) {
     int exit_code = 0;
     if (!parse_args(argc, argv, &opts, &exit_code)) {
         return exit_code;
+    }
+
+    if (opts.duration_seconds <= 0.0 || opts.sample_rate_hz <= 0.0) {
+        (void)fprintf(stderr, "duration と sample-rate は正の値が必要です\n");
+        return 2;
     }
 
     // 切断済みソケットへの送信で SIGPIPE に殺されないようにする。
@@ -169,7 +176,7 @@ int main(int argc, char **argv) {
         }
 
         qk_event event = {0};
-        strncpy(event.sensor_id, opts.sensor_id, QK_SENSOR_ID_MAX - 1);
+        qk_event_set_sensor_id(&event, opts.sensor_id);
         event.timestamp_ms = base_ms + qk_sensor_sim_elapsed_ms(sim);
         event.pga = peak;
         event.sta_lta_ratio = r.ratio;

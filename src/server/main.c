@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <quake/quake.h>
@@ -65,10 +66,21 @@ static bool parse_args(int argc, char **argv, server_options *opts, int *exit_co
     return true;
 }
 
+// 相関の窓基準に使うサーバー側の単調時計（ミリ秒）。
+// 壁時計のステップに影響されないよう CLOCK_MONOTONIC を使う。
+static uint64_t monotonic_ms(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
+        return 0;
+    }
+    return ((uint64_t)ts.tv_sec * 1000u) + (uint64_t)(ts.tv_nsec / 1'000'000);
+}
+
 // 受信したイベントを処理する。相関で広域アラート条件を満たしたら true。
 static bool handle_event(qk_correlator *correlator, const qk_event *ev) {
     size_t sensors = 0;
-    bool alert = qk_correlator_add(correlator, ev, &sensors);
+    // 窓の基準はイベント自身の timestamp ではなくサーバーの受信時刻を使う。
+    bool alert = qk_correlator_add(correlator, ev, monotonic_ms(), &sensors);
     (void)fprintf(stderr, "受信 [%s] PGA=%.3f M=%.1f 深刻度=%s（窓内観測点数=%zu）\n",
                   ev->sensor_id, ev->pga, ev->magnitude_est, qk_severity_name(ev->severity),
                   sensors);
@@ -121,21 +133,27 @@ int main(int argc, char **argv) {
         // 新規接続の受け入れ。
         if (pfds[0].revents & POLLIN) {
             int cfd = accept(listen_fd, nullptr, nullptr);
-            if (cfd >= 0) {
-                if (nfds <= MAX_CLIENTS) {
-                    uint8_t *buf = malloc(CLIENT_BUF_CAP);
-                    if (buf != nullptr) {
-                        pfds[nfds] = (struct pollfd){.fd = cfd, .events = POLLIN};
-                        clients[nfds] = (client_state){.buf = buf, .len = 0};
-                        nfds++;
-                        (void)fprintf(stderr, "クライアント接続（接続数=%lu）\n",
-                                      (unsigned long)(nfds - 1));
-                    } else {
-                        (void)close(cfd);
-                    }
-                } else {
-                    (void)close(cfd); // 上限に達したら受け入れない
+            if (cfd < 0) {
+                // 一時的・想定内のもの以外はログする。fd 枯渇(EMFILE/ENFILE)では
+                // poll が listen fd の POLLIN を返し続けてビジーループになりうるので、
+                // 原因を残せるようにしておく。
+                if (errno != EINTR && errno != ECONNABORTED && errno != EAGAIN &&
+                    errno != EWOULDBLOCK) {
+                    (void)fprintf(stderr, "accept 失敗: %s\n", strerror(errno));
                 }
+            } else if (nfds <= MAX_CLIENTS) {
+                uint8_t *buf = malloc(CLIENT_BUF_CAP);
+                if (buf != nullptr) {
+                    pfds[nfds] = (struct pollfd){.fd = cfd, .events = POLLIN};
+                    clients[nfds] = (client_state){.buf = buf, .len = 0};
+                    nfds++;
+                    (void)fprintf(stderr, "クライアント接続（接続数=%lu）\n",
+                                  (unsigned long)(nfds - 1));
+                } else {
+                    (void)close(cfd);
+                }
+            } else {
+                (void)close(cfd); // 上限に達したら受け入れない
             }
         }
 
@@ -172,8 +190,14 @@ int main(int argc, char **argv) {
                             off += consumed;
                         } else if (st == QK_ERR_INCOMPLETE) {
                             break; // 続きの到着待ち
+                        } else if (st == QK_ERR_PARSE && consumed > 0) {
+                            // フレーム境界は確定しているので、壊れた 1 フレームだけ捨てて
+                            // 次へ進む（接続全体は落とさない）。
+                            (void)fprintf(stderr, "壊れたフレームをスキップ（%zu バイト）\n",
+                                          consumed);
+                            off += consumed;
                         } else {
-                            drop = true; // 不正なフレーム
+                            drop = true; // 境界を復元できない異常（長さ過大など）は接続を落とす
                         }
                     }
 
