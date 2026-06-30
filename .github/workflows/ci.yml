@@ -1,9 +1,14 @@
 name: CI
 
+# 自動トリガーは意図的に無効化しています（公開リポジトリで push/PR ごとに
+# CI を勝手に走らせないため）。ワークフロー定義そのものは有効で、Actions タブから
+# 手動実行できます（workflow_dispatch）。
+# 自動実行を有効化するには、下の push / pull_request のコメントを外してください。
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch: {} # 手動実行のみ
+  # push:
+  #   branches: [main]
+  # pull_request:
 
 # 最小権限: 中身を読むだけ。書き込みトークンは渡さない。
 permissions:
