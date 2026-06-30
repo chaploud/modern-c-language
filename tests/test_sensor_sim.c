@@ -73,12 +73,29 @@ static void test_elapsed_ms(void **state) {
     qk_sensor_sim_destroy(s);
 }
 
+// seed=0 は内部で 1 に補正される（xorshift は 0 で固着するため）。
+// 補正が壊れると全サンプルが 0 になり検知が静かに死ぬので、回帰として確認する。
+static void test_seed_zero_corrected(void **state) {
+    (void)state;
+    qk_sensor_sim *z = qk_sensor_sim_create(base_config(0));
+    qk_sensor_sim *one = qk_sensor_sim_create(base_config(1));
+    assert_non_null(z);
+    assert_non_null(one);
+    for (size_t i = 0; i < 30; i++) {
+        // seed=0 は seed=1 と同じ列になる。
+        assert_true(qk_sensor_sim_next(z) == qk_sensor_sim_next(one));
+    }
+    qk_sensor_sim_destroy(z);
+    qk_sensor_sim_destroy(one);
+}
+
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_invalid_rate),
         cmocka_unit_test(test_deterministic),
         cmocka_unit_test(test_quake_increases_amplitude),
         cmocka_unit_test(test_elapsed_ms),
+        cmocka_unit_test(test_seed_zero_corrected),
     };
     return cmocka_run_group_tests(tests, nullptr, nullptr);
 }
