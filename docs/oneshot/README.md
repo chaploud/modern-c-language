@@ -15,5 +15,6 @@
 | 2026-06-30 | [01 ワイヤフォーマット比較](2026-06-30-01-wire-format.md) | JSON/CBOR/MessagePack/Protobuf/FlatBuffers と当プロジェクトでの選択 |
 | 2026-06-30 | [02 帯域・通信途絶・誤り訂正](2026-06-30-02-bandwidth-resilience-fec.md) | 帯域削減・store-and-forward・MQTT/CoAP/QUIC・FEC vs ARQ・CRC |
 | 2026-06-30 | [03 地震ドメインの実プロトコル](2026-06-30-03-seismic-domain-protocols.md) | SeedLink/miniSEED・Steim 圧縮・ShakeAlert テレメトリの知見 |
+| 2026-06-30 | [04 静的解析 linter サーベイと IWYU 実験](2026-06-30-04-linter-survey-iwyu.md) | C23 向け静的解析の比較・IWYU 実験（未使用 include をコードへ反映済み） |
 
 各レポートは「現状 → 課題 → 選択肢の比較 → 提案 → 当プロジェクトへの当てはめ → 出典」の順で書いています。

@@ -109,6 +109,9 @@ export VCPKG_ROOT="$HOME/vcpkg"
   **clang static analyzer**（`clang-analyzer-*`）も実行。`compile_commands.json` を入力に使う。
 - **GCC `-fanalyzer`**: GCC 内蔵の静的解析器。`analyzer` / `nix-analyzer` プリセットで有効化し、
   `-Werror` で検出をビルド失敗にする。
+- **include-what-you-use (IWYU)**（オンデマンド・CI ゲートには未組込）: ヘッダ衛生の専用ツール。
+  評価のうえ未使用 include を実際に修正した。macOS では libc 内部ヘッダを誤提案するためマッピング
+  ファイルが要る等の理由で常設はしない。詳細は [oneshot/04](oneshot/2026-06-30-04-linter-survey-iwyu.md)。
 
 > 静的解析は **コンパイラ基盤の 2 エンジン**（clang static analyzer と GCC -fanalyzer）で行う。
 > どちらも実際のコンパイラなので **C23 `#embed` をネイティブに解釈** でき、抑制などの回避策が要らない。
